@@ -1,0 +1,16 @@
+# イメージに入れないものです(ビルドの起点はリポジトリのルートです)。
+# いったんすべて除外し、必要なものだけを許可します。ホストの .venv は許可しないため、イメージに入りません。
+*
+# Python の依存関係の定義です(コンテナ内で uv sync --locked に使います)
+!pyproject.toml
+!uv.lock
+!.python-version
+!backend/src
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/vite.config.js
+!frontend/index.html
+!frontend/src
+!frontend/public
+**/__pycache__
+**/*.pyc

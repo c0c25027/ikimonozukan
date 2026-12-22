@@ -1,0 +1,52 @@
+# Python の依存関係と開発ツールの設定です。ローカル(uv)・Docker・CI が、この定義と uv.lock を共通で使います。
+# uv.lock は `uv lock` で生成します(手で編集しません)。依存を足すときは `uv add <名前>` / `uv add --dev <名前>` を使います。
+#
+# 版の使い分け:
+#   requires-python    対応する Python です。現在の最新版(3.15 系)だけを保証します
+#   .python-version    日常の開発で使う標準の版です(uv が自動で選びます)
+#   backend/Dockerfile コンテナで使う版です(FROM のタグ)
+# 版を変える手順は、docs/operations-manual.md の「Python の版を変えるとき」を参照してください。
+
+[project]
+name = "ikimonozukan"
+version = "1.0.0"
+description = "植物の写真に証拠の丸をつけて、正体を自分で決める図鑑の Web アプリです。"
+requires-python = ">=3.15"
+# 実行に必要なパッケージです。画面の配信と、植物判定 API の中継に使います。
+dependencies = [
+    "fastapi>=0.168.4",
+    "httpx>=0.29.0",
+    "python-multipart>=0.0.37",
+    "uvicorn>=0.58.0",
+]
+
+[dependency-groups]
+# 開発・テスト用です。本番イメージには入れません(uv sync --no-dev)。
+dev = [
+  # 画面のビルドに使う Node.js です。uv だけで開発できるようにするため、ここで導入します
+  "nodejs-wheel>=24.19.0",
+  "pytest>=8",
+  "ruff>=0.8",
+]
+
+[tool.uv]
+# uv 0.13.0 より前の uv は、Python 3.15 の最終版を知らず、試験版(ベータ)を取得することがあるため、下限を決めています。
+# Dockerfile(UV_VERSION)と CI(.github/workflows/ci.yml)は、同じ版に固定します。
+required-version = ">=0.13.0"
+# アプリケーションとして扱い、プロジェクト自身は仮想環境にインストールしません。
+# ソースの置き場(backend/src)は、PYTHONPATH で指定します(Makefile・scripts/test.sh・Dockerfile)。
+package = false
+
+[tool.pytest.ini_options]
+# backend/src を import できるようにします。
+pythonpath = ["backend/src"]
+testpaths = ["backend/tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["backend/src"]
+extend-exclude = ["dist"]
+
+[tool.ruff.lint]
+# E/F: 基本の誤り、I: import の並び、B: 典型的なバグ
+select = ["E", "F", "I", "B"]

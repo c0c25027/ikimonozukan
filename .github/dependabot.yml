@@ -1,0 +1,31 @@
+# Dependabot の設定です。週に1回、更新のプルリクエストを作ります。
+# 検査ツール(scripts/ci_tools.sh の版とチェックサム)は対象外のため、手で更新します。
+# ベースイメージは安定版に固定します。
+version: 2
+updates:
+  # GitHub Actions(コミットの SHA で固定した参照も更新されます)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  # Python の依存(pyproject.toml と uv.lock)。uv 本体の版(Dockerfile の UV_VERSION と CI の version)は、
+  # 手で同時に更新します。
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  # 画面の依存(frontend/package.json と package-lock.json)
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+  # コンテナのベースイメージ。Python の系列は手で上げます(手順は docs/operations-manual.md)
+  - package-ecosystem: "docker"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "python"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"

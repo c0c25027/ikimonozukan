@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>いきものずかん | この影の正体は？</title>
+  <meta name="description" content="森の影を追い、写真の証拠に丸をつけて、正体を自分で決める図鑑アプリのプロトタイプです。登録もインストールもいりません。">
+  <meta property="og:title" content="いきものずかん">
+  <meta property="og:description" content="森の影を追い、写真の証拠に丸をつけて、正体を自分で決める図鑑アプリのプロトタイプです。">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23255c34'/><path d='M8 24C8 13 14 8 25 7c0 11-5 17-17 17z' fill='%23fff'/><path d='M7 26L19 13' stroke='%23255c34' stroke-width='2'/></svg>">
+  <style>
+    :root {
+      --bg: #e9efe8;
+      --surface: #ffffff;
+      --border: #cdd8cc;
+      --border-strong: #6f8273;
+      --text: #15241a;
+      --text-sub: #4a5b4f;
+      --green: #255c34;
+      --green-dark: #194024;
+      --green-deep: #132e1b;
+      --green-soft: #dce8dc;
+      --red: #a3264a;
+      --yellow: #d9a21b;
+      --font-sans: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "BIZ UDGothic", "Noto Sans JP", sans-serif;
+      --font-sci: Georgia, serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    a { color: var(--green); }
+    button { font-family: var(--font-sans); cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+
+    /* Single global theme-green tap/click ripple */
+
+    .container { width: 100%; max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+    .section-kicker {
+      display: inline-block;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    /* Header */
+    .site-header { background: var(--surface); border-bottom: 1.5px solid var(--border-strong); position: sticky; top: 0; z-index: 20; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 8px 0; }
+    .brand { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); font-weight: 700; font-size: 18px; }
+    .header-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 14px;
+      background: var(--green);
+      color: #ffffff;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .header-cta:hover { background: var(--green-dark); }
+
+    /* 1. Interactive Hero */
+    .hero-section { padding: 28px 0 36px; border-bottom: 1.5px solid var(--border); }
+    .hero-grid { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: center; }
+    @media (min-width: 820px) { .hero-grid { grid-template-columns: 1.05fr 1fr; gap: 32px; } }
+    .hero-title { margin: 6px 0 10px; font-size: clamp(26px, 5vw, 38px); line-height: 1.25; letter-spacing: 0.02em; }
+    .hero-one-liner { margin: 0 0 18px; font-size: 15px; color: var(--text-sub); }
+
+    .demo-stage-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 18px;
+      position: relative;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .demo-stage-card.is-solved {
+      border-color: var(--yellow);
+      box-shadow: inset 0 0 0 1px var(--yellow);
+    }
+    .demo-stage-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .demo-stage-label { font-size: 12px; font-weight: 700; color: var(--text-sub); }
+    .demo-progress-badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--border-strong); background: var(--bg); }
+    .demo-progress-badge.is-done { background: #fbf3d6; border-color: var(--yellow); }
+
+    .silhouette-box {
+      position: relative;
+      width: 244px;
+      height: 244px;
+      margin: 0 auto 12px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .contour-bg { position: absolute; inset: 0; width: 100%; height: 100%; animation: spinSlow 30s linear infinite; }
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .scan-beam {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(37, 92, 52, 0.4), transparent);
+      animation: scanSweep 3.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes scanSweep {
+      0% { top: 8%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { top: 92%; opacity: 0; }
+    }
+    .sil-layer { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); }
+    .sil-img-reveal {
+      position: absolute;
+      inset: 8px;
+      width: calc(100% - 16px);
+      height: calc(100% - 16px);
+      object-fit: contain;
+      mix-blend-mode: normal;
+      z-index: 6;
+      opacity: 0;
+      transform: scale(0.92);
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 8px 22px rgba(21, 36, 26, 0.16);
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .sil-img-reveal.is-visible { opacity: 1; transform: scale(1); }
+
+    .demo-stamp {
+      z-index: 9;
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      border: 2px solid var(--yellow);
+      background: var(--green-deep);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 2px 8px;
+      border-radius: 4px;
+      opacity: 0;
+      transform: scale(1.8) rotate(-14deg);
+      transition: transform 0.3s cubic-bezier(0.2, 1.35, 0.4, 1), opacity 0.25s ease;
+      pointer-events: none;
+    }
+    .demo-stamp.is-visible { opacity: 1; transform: scale(1) rotate(-7deg); }
+
+    .demo-name-bar { text-align: center; min-height: 54px; display: flex; flex-direction: column; justify-content: center; }
+    .demo-name { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.06em; }
+    .demo-sci { margin: 0; font-family: var(--font-sci); font-style: italic; font-size: 13px; color: var(--text-sub); }
+
+    .clue-buttons { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .clue-btn {
+      min-height: 50px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .clue-btn:hover { background: var(--green-soft); }
+    .clue-btn:active { transform: scale(0.99); }
+    .clue-btn.is-checked { border-color: var(--red); background: #fdf4f6; }
+    .clue-num { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--border-strong); background: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+    .clue-btn.is-checked .clue-num { background: var(--red); border-color: var(--red); color: #ffffff; }
+    .clue-status { margin-left: auto; font-size: 12px; color: var(--text-sub); }
+
+    .hero-cta-wrap { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn-primary-link {
+      min-height: 52px;
+      padding: 12px 20px;
+      border-radius: 6px;
+      background: var(--green);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 2px solid var(--green);
+      transition: background 0.15s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+    .btn-primary-link:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    .btn-reset { min-height: 48px; padding: 8px 14px; border-radius: 6px; border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 700; }
+
+    /* Sections */
+    .section { padding: 36px 0; border-bottom: 1.5px solid var(--border); }
+    .section-title { margin: 4px 0 8px; font-size: 22px; line-height: 1.35; }
+    .section-lead { margin: 0 0 18px; font-size: 14px; color: var(--text-sub); }
+    .section-head-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .section-head-row .section-title { margin-bottom: 4px; }
+
+    /* 2. Before -> After Scene Comparison */
+    .talk-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 740px) { .talk-grid { grid-template-columns: 1fr 1fr; } }
+    .talk-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .talk-card.is-after { border-color: var(--green); border-width: 2px; }
+    .talk-photo-wrap {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: var(--bg);
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+    .talk-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .talk-photo-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+    .talk-card.is-after .talk-photo-badge {
+      background: var(--green);
+      color: #ffffff;
+      border-color: var(--green-dark);
+    }
+    .talk-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .dialogue { display: flex; flex-direction: column; gap: 8px; }
+    .bubble { padding: 9px 12px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); font-size: 14px; font-weight: 700; }
+    .bubble-role { display: block; font-size: 12px; color: var(--text-sub); margin-bottom: 2px; }
+    .talk-end { margin: 2px 0 0; font-size: 13px; color: var(--text-sub); }
+    .photo-disclaimer { margin: 10px 0 0; font-size: 12px; color: var(--text-sub); text-align: right; }
+
+    /* 3. Usage scenes (3-photo story) */
+    .scene-flow-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 800px) { .scene-flow-grid { grid-template-columns: repeat(3, 1fr); } }
+    .scene-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .scene-photo-wrap {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: var(--bg);
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+    .scene-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .scene-step-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(19, 46, 27, 0.9);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 4px;
+    }
+    .scene-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .scene-title { margin: 0; font-size: 16px; line-height: 1.4; color: var(--text); }
+    .scene-desc { margin: 0; font-size: 13px; color: var(--text-sub); line-height: 1.6; }
+
+    /* Quiet summary strip */
+    .value-summary-strip {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 720px) { .value-summary-strip { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
+    .value-pillar { display: flex; align-items: flex-start; gap: 10px; }
+    .value-pillar-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--green-soft);
+      border: 1px solid var(--green);
+      color: var(--green-deep);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .value-pillar h3 { margin: 0 0 2px; font-size: 14px; color: var(--text); }
+    .value-pillar p { margin: 0; font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+
+    /* 4. Expedition 5 steps */
+
+    /* 5. Return reasons & 6. Guardian reassurance */
+    .four-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 680px) { .four-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 960px) { .four-grid { grid-template-columns: repeat(4, 1fr); } }
+    .info-card { background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: 6px; padding: 16px; }
+    .info-illust { height: 48px; margin-bottom: 8px; display: flex; align-items: center; }
+    .info-card h3 { margin: 4px 0 6px; font-size: 15px; }
+    .info-card p { margin: 0; font-size: 13px; color: var(--text-sub); line-height: 1.55; }
+    .mini-seasons { display: flex; gap: 4px; margin-top: 8px; }
+    .mini-seasons span { padding: 2px 6px; font-size: 12px; font-weight: 700; border-radius: 3px; border: 1px solid var(--border-strong); background: var(--bg); }
+    .mini-seasons span.on { background: var(--green); border-color: var(--green); color: #ffffff; }
+
+    /* 7. Architecture */
+    .arch-box { background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: 8px; padding: 18px; display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 720px) { .arch-box { grid-template-columns: 1fr 1fr; } }
+    .arch-col { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 14px; }
+    .arch-col h3 { margin: 0 0 6px; font-size: 15px; }
+    .arch-col p { margin: 0; font-size: 13px; color: var(--text-sub); }
+    .arch-foot { grid-column: 1 / -1; font-size: 13px; padding-top: 8px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+
+    /* 8. Footer */
+    .site-footer { padding: 24px 0 36px; font-size: 12px; color: var(--text-sub); }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+    @media (max-width: 350px) {
+      .silhouette-box { width: 200px; height: 200px; }
+      .header-cta { padding: 8px 10px; font-size: 12px; }
+    }
+
+    /* App-synced enclosure rings, 2s movie-style auto demo, and guardian icons */
+    .demo-ring-pin {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2.6px solid #a3264a;
+      background: transparent;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.88), 0 3px 10px rgba(21, 36, 26, 0.22);
+      transform: translate(-50%, -50%) scale(0.4);
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .demo-ring-pin.is-visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .demo-ring-num {
+      position: absolute;
+      top: -7px;
+      right: -7px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #a3264a;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(21, 36, 26, 0.28);
+    }
+    .demo-ai-overlay,
+    .demo-ai-result {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(15, 29, 20, 0.62);
+      backdrop-filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+      z-index: 7;
+    }
+    .demo-ai-overlay.is-active,
+    .demo-ai-result.is-active {
+      opacity: 1;
+    }
+    .demo-ai-modal,
+    .demo-ai-res-card {
+      width: 100%;
+      max-width: 224px;
+      background: #ffffff;
+      border: 2px solid #255c34;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 10px 24px rgba(15, 29, 20, 0.35);
+    }
+    .demo-ai-kicker,
+    .demo-ai-res-head {
+      font-size: 12px;
+      font-weight: 700;
+      color: #255c34;
+      text-align: center;
+    }
+    .demo-ai-loupe-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .demo-ai-loupe-svg {
+      animation: demoLoupeWiggle 1.1s ease-in-out infinite;
+    }
+    @keyframes demoLoupeWiggle {
+      0%, 100% { transform: translate(0, 0) rotate(-8deg); }
+      50% { transform: translate(4px, -3px) rotate(10deg); }
+    }
+    .demo-ai-msg {
+      font-size: 12px;
+      font-weight: 700;
+      color: #15241a;
+    }
+    .demo-ai-bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #dde6dc;
+      overflow: hidden;
+      border: 1px solid #6f8273;
+    }
+    .demo-ai-bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #255c34 0%, #3d8b51 70%, #d9a21b 100%);
+      transition: width 0.85s linear;
+    }
+    .demo-ai-overlay.is-active .demo-ai-bar-fill {
+      width: 100%;
+    }
+    .demo-ai-res-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #15241a;
+    }
+    .demo-ai-res-row.is-top {
+      font-weight: 700;
+      color: #255c34;
+    }
+    .demo-ai-res-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #e9efe8;
+      overflow: hidden;
+    }
+    .demo-ai-res-bar span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+    }
+    .demo-movie-bar {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #cdd8cc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .demo-timeline-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dt-dot {
+      min-width: 24px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #e9efe8;
+      border: 1px solid #cdd8cc;
+      color: #4a5b4f;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .dt-dot.is-done {
+      background: #dce8dc;
+      border-color: #255c34;
+      color: #255c34;
+    }
+    .dt-dot.is-current {
+      background: #255c34;
+      border-color: #255c34;
+      color: #ffffff;
+    }
+    .demo-movie-controls {
+      display: flex;
+      gap: 6px;
+    }
+    .demo-ctrl-btn {
+      min-height: 44px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 1px solid #6f8273;
+      background: #ffffff;
+      color: #15241a;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .demo-ctrl-btn:hover {
+      background: #e9efe8;
+    }
+    .guardian-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .guardian-icon-wrap {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      overflow: hidden;
+      margin-bottom: 4px;
+      background: #ffffff;
+      border: 1px solid #cdd8cc;
+    }
+    .guardian-icon-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Scroll-triggered progressive reveal for landing page components */
+
+    /* Header nav link + Video-style Current-UI How-To Guide */
+    .header-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-nav-link {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .header-nav-link:hover {
+      border-color: var(--green);
+      color: var(--green);
+      background: #f4f9f4;
+    }
+
+    .howto-player-shell {
+      margin-top: 24px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(21, 36, 26, 0.08);
+    }
+    .howto-player-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 0;
+    }
+    @media (max-width: 860px) {
+      .howto-player-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Left: Video-style Mobile UI Stage */
+    .howto-stage-col {
+      background: #e9efe8;
+      padding: 20px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      border-right: 1px solid var(--border);
+    }
+    @media (max-width: 860px) {
+      .howto-stage-col {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    /* Current App Mobile Frame Mockup */
+
+    /* Scene inner current-UI blocks */
+
+    /* Timeline & Controls Bar (Video-style Navigator) */
+    .howto-ctrl-btn {
+      flex: 1;
+      padding: 7px 8px;
+      border-radius: 7px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .howto-ctrl-btn:hover {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    /* Right: Chapter Playlist */
+    .howto-chapters-col {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      background: var(--surface);
+    }
+    .howto-chapter-btn {
+      width: 100%;
+      text-align: left;
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+    }
+    .howto-chapter-btn:hover {
+      border-color: var(--green);
+      background: #f6faf6;
+    }
+    .howto-chapter-btn.is-active {
+      border-color: var(--green);
+      background: #e9efe8;
+      transform: translateX(3px);
+    }
+    .howto-chapter-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #e9efe8;
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .howto-chapter-btn.is-active .howto-chapter-num {
+      background: var(--green);
+      color: #ffffff;
+    }
+    .howto-chapter-title {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .howto-chapter-desc {
+      display: block;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-sub);
+    }
+
+    /* Vertical Before -> After stack so After reveals on scroll */
+    .talk-grid {
+      grid-template-columns: 1fr !important;
+      max-width: 720px;
+      margin-left: auto;
+      margin-right: auto;
+      gap: 16px !important;
+    }
+    .talk-arrow-connector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 0;
+    }
+    .talk-arrow-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #255c34;
+      color: #ffffff;
+      border: 3px solid #e9efe8;
+      box-shadow: 0 6px 16px rgba(37, 92, 52, 0.22);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .talk-arrow-badge svg {
+      transform: rotate(90deg);
+    }
+
+    /* 100% Authentic App UI inside scaled 390px mobile viewport */
+
+    /* Authentic App Component Classes inside Mockup */
+    .hero-one-liner, .section-lead, .section-title, .hero-title { word-break: auto-phrase; }
+    .howto-shot { display: block; width: min(100%, 300px); height: auto; margin: 0 auto 12px; border: 5px solid var(--text); border-radius: 22px; }
+    .howto-ctrl-btn { min-height: 44px; }
+    :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5"></polygon>
+        </svg>
+        <span>いきものずかん</span>
+      </a>
+      <div class="header-actions"><a class="header-nav-link" href="#howto-guide">使い方ガイド</a><a class="header-cta" href="app/index.html">アプリを開く</a></div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero-section" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div>
+          <span class="section-kicker">お試しデモ</span>
+          <h1 id="hero-heading" class="hero-title">この影の正体は？</h1>
+          <p class="hero-one-liner">
+            森で見つけた植物の写真に、証拠の丸をつけて、正体をつきとめる図鑑アプリです。小学校5・6年生がひとりでも、保護者や友だちと一緒でも遊べます。
+          </p>
+
+          <div class="clue-buttons" role="group" aria-label="3つの手がかり">
+            <button type="button" class="clue-btn" data-clue="0" aria-pressed="false">
+              <span class="clue-num">1</span>
+              <span>白くて大きな花</span>
+              <span class="clue-status">押して丸をつける</span>
+            </button>
+            <button type="button" class="clue-btn" data-clue="1" aria-pressed="false">
+              <span class="clue-num">2</span>
+              <span>花びらのまんなかに、黄色いすじがある</span>
+              <span class="clue-status">押して丸をつける</span>
+            </button>
+            <button type="button" class="clue-btn" data-clue="2" aria-pressed="false">
+              <span class="clue-num">3</span>
+              <span>花びらに、赤茶色の点々がある</span>
+              <span class="clue-status">押して丸をつける</span>
+            </button>
+          </div>
+
+          <div class="hero-cta-wrap">
+            <a id="main-app-cta" class="btn-primary-link" href="app/index.html">
+              アプリで、次の影を追う
+            </a>
+            <button type="button" id="demo-reset" class="btn-reset" hidden>もう一度試す</button>
+          </div>
+        </div>
+
+        <div id="demo-card" class="demo-stage-card">
+          <div class="demo-stage-top">
+            <span class="demo-stage-label" id="demo-phase-label">自動で進みます</span>
+            <span id="demo-badge" class="demo-progress-badge">手がかり 0 / 3</span>
+          </div>
+
+          <div id="silhouette-box" class="silhouette-box">
+            <svg class="contour-bg" viewBox="0 0 240 240" aria-hidden="true">
+              <circle cx="120" cy="120" r="106" fill="none" stroke="#b6c6b7" stroke-width="1.2" stroke-dasharray="5 5"></circle>
+              <circle cx="120" cy="120" r="74" fill="none" stroke="#cdd8cc" stroke-width="1"></circle>
+              <line x1="120" y1="6" x2="120" y2="26" stroke="#255c34" stroke-width="1.8"></line>
+              <line x1="120" y1="214" x2="120" y2="234" stroke="#255c34" stroke-width="1.8"></line>
+              <line x1="6" y1="120" x2="26" y2="120" stroke="#255c34" stroke-width="1.8"></line>
+              <line x1="214" y1="120" x2="234" y2="120" stroke="#255c34" stroke-width="1.8"></line>
+            </svg>
+            <div id="demo-scan-beam" class="scan-beam" aria-hidden="true"></div>
+
+            <svg class="sil-layer" viewBox="0 0 200 200" role="img" aria-label="植物の影">
+              <path d="M49 8L47 10L47 11L47 16L54 36L57 41L67 50L69 51L73 52L76 56L77 60L75 60L69 56L64 54L59 54L55 55L49 55L46 55L43 57L36 64L34 66L36 65L47 60L51 58L57 58L64 60L64 61L63 62L56 64L51 70L51 71L51 75L49 79L50 82L52 84L54 84L55 85L56 84L54 80L54 78L54 77L56 77L58 78L64 78L67 79L71 85L74 87L76 87L78 89L78 90L75 93L71 101L70 100L62 96L51 93L48 94L41 93L34 93L45 96L50 99L61 110L67 115L68 118L68 123L69 124L70 126L74 126L75 127L76 130L80 130L84 125L85 125L90 128L91 129L93 134L95 136L95 143L94 143L91 143L87 140L84 140L79 141L75 143L74 143L62 133L47 127L43 126L42 127L48 132L51 135L60 148L64 153L64 154L61 158L59 165L56 175L56 180L57 179L60 174L67 166L72 163L74 163L79 167L86 171L88 174L91 181L90 190L92 190L93 192L94 191L96 176L98 175L100 170L105 167L110 164L124 159L128 157L135 152L143 148L152 146L163 147L162 146L158 145L152 143L142 142L132 144L125 147L117 149L110 153L103 159L100 164L97 171L96 171L98 153L100 149L100 146L98 144L98 137L100 135L103 131L107 128L120 123L121 126L124 129L125 132L124 133L123 133L121 133L120 131L119 131L118 131L119 133L119 135L120 137L124 139L129 135L131 135L133 134L135 132L136 128L138 124L139 120L138 118L138 115L143 112L149 108L152 107L159 107L164 109L164 108L159 105L153 105L148 104L144 103L136 105L135 103L132 101L131 98L135 97L142 97L147 94L151 91L155 90L156 90L159 91L161 90L162 92L162 93L161 96L159 97L159 98L160 99L162 98L164 97L165 97L166 94L166 92L164 88L166 83L162 77L157 75L154 72L151 71L146 72L144 71L141 71L141 70L146 61L146 57L146 53L148 48L148 45L147 43L144 43L140 41L138 37L135 37L131 39L127 39L123 42L118 45L115 47L113 51L111 51L110 48L108 45L108 43L107 39L105 37L101 35L99 33L96 31L100 22L105 17L105 16L93 24L89 27L85 33L84 33L82 32L81 32L78 33L77 38L79 40L81 40L80 45L80 54L80 56L78 56L75 50L76 47L76 44L73 33L70 28L57 13L51 8ZM89 152L90 152L92 154L94 161L93 172L92 175L91 174L90 173L90 168L89 164L85 157L85 156ZM107 109L110 114L110 115L103 121L102 125L100 131L98 132L98 124L99 116L103 113L106 109Z" fill="#1f3b27" fill-rule="evenodd"></path>
+            </svg>
+
+            <img id="demo-art" class="sil-img-reveal" src="app/species/yamayuri.webp" alt="">
+
+            <span id="pin-0" class="demo-ring-pin" style="left: 45%; top: 50%;"><span class="demo-ring-num">1</span></span>
+            <span id="pin-1" class="demo-ring-pin" style="left: 62%; top: 41%;"><span class="demo-ring-num">2</span></span>
+            <span id="pin-2" class="demo-ring-pin" style="left: 48%; top: 60%;"><span class="demo-ring-num">3</span></span>
+
+            <div id="demo-ai-overlay" class="demo-ai-overlay" aria-hidden="true">
+              <div class="demo-ai-modal">
+                <span class="demo-ai-kicker">AI 参考判定中…</span>
+                <div class="demo-ai-loupe-row">
+                  <svg class="demo-ai-loupe-svg" viewBox="0 0 48 48" width="32" height="32">
+                    <line x1="30" y1="30" x2="43" y2="43" stroke="#7a4c25" stroke-width="5" stroke-linecap="round"></line>
+                    <circle cx="20" cy="20" r="13" fill="rgba(255,255,255,0.75)" stroke="#255c34" stroke-width="3.2"></circle>
+                  </svg>
+                  <span class="demo-ai-msg">特徴を調べています…</span>
+                </div>
+                <div class="demo-ai-bar-track">
+                  <div id="demo-ai-bar-fill" class="demo-ai-bar-fill"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="demo-ai-result" class="demo-ai-result" aria-hidden="true">
+              <div class="demo-ai-res-card">
+                <span class="demo-ai-res-head">AI参考判定（体験用の例）</span>
+                <div class="demo-ai-res-row is-top"><span>1位 ヤマユリ</span><strong>87%</strong></div>
+                <div class="demo-ai-res-bar"><span style="width:87%;background:#255c34;"></span></div>
+                <div class="demo-ai-res-row"><span>2位 ヒガンバナ</span><strong>4%</strong></div>
+                <div class="demo-ai-res-bar"><span style="width:4%;background:#6f8273;"></span></div>
+                <div class="demo-ai-res-row"><span>3位 コナラ</span><strong>2%</strong></div>
+                <div class="demo-ai-res-bar"><span style="width:2%;background:#6f8273;"></span></div>
+              </div>
+            </div>
+            <span id="demo-stamp" class="demo-stamp">図鑑に登録</span>
+          </div>
+
+          <div class="demo-name-bar">
+            <p id="demo-name" class="demo-name">？？？</p>
+            <p id="demo-sci" class="demo-sci">手がかりを押すと、丸がつきます</p>
+          </div>
+
+          <div class="demo-movie-bar">
+            <div class="demo-timeline-dots" aria-hidden="true">
+              <span class="dt-dot" data-step="1">1</span>
+              <span class="dt-dot" data-step="2">2</span>
+              <span class="dt-dot" data-step="3">3</span>
+              <span class="dt-dot" data-step="4">AI</span>
+              <span class="dt-dot" data-step="6">登録</span>
+            </div>
+            <div class="demo-movie-controls">
+              <button type="button" id="demo-play-toggle" class="demo-ctrl-btn">止める</button>
+              <button type="button" id="demo-replay-btn" class="demo-ctrl-btn">最初から</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="talk-heading">
+      <div class="container">
+        <div class="section-head-row">
+          <div>
+            <span class="section-kicker">森でのひとコマ</span>
+            <h2 id="talk-heading" class="section-title">いつもの散策に、探検のアクセントを</h2>
+            <p class="section-lead" style="margin-bottom:0;">ただ歩くだけになりがちな時間に、目の前の葉や実を見くらべる小さな遊びを足します。</p>
+          </div>
+          <svg width="118" height="48" viewBox="0 0 120 48" aria-hidden="true">
+            <path d="M4 42 Q 36 22, 68 34 T 116 28" fill="none" stroke="#6f8273" stroke-width="1.3" stroke-dasharray="4 4"></path>
+            <circle cx="24" cy="24" r="10" fill="#255c34" fill-opacity="0.2" stroke="#255c34" stroke-width="1.4"></circle>
+            <circle cx="96" cy="20" r="11" fill="#255c34" fill-opacity="0.2" stroke="#255c34" stroke-width="1.4"></circle>
+            <circle cx="60" cy="28" r="5" fill="#a3264a"></circle>
+          </svg>
+        </div>
+
+        <div class="talk-grid">
+          <div class="talk-card">
+            <div class="talk-photo-wrap">
+              <img loading="lazy" class="talk-photo" src="images/before.webp" alt="森の小道で足元のどんぐりと落ち葉を見て戸惑う子どもと保護者の利用イメージ">
+              <span class="talk-photo-badge">アプリがないとき</span>
+            </div>
+            <div class="talk-body">
+              <div class="dialogue">
+                <div class="bubble"><span class="bubble-role">子ども</span>「これ、なに？」</div>
+                <div class="bubble"><span class="bubble-role">保護者</span>「うーん、どんぐりかな…なんだろうね」</div>
+              </div>
+              <p class="talk-end">名前が分からないままだと、そのまま通り過ぎてしまいがちです。</p>
+            </div>
+          </div>
+
+          <div class="talk-arrow-connector" aria-hidden="true">
+            <span class="talk-arrow-badge">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="12" x2="19" y2="12"></line>
+                <polyline points="13 6 19 12 13 18"></polyline>
+              </svg>
+            </span>
+          </div>
+
+          <div class="talk-card is-after">
+            <div class="talk-photo-wrap">
+              <img loading="lazy" class="talk-photo" src="images/after.webp" alt="クヌギのどんぐりの帽子を指さしながら子どもと保護者が画面を見比べる利用イメージ">
+              <span class="talk-photo-badge">アプリを使うと</span>
+            </div>
+            <div class="talk-body">
+              <div class="dialogue">
+                <div class="bubble"><span class="bubble-role">子ども</span>「帽子がもじゃもじゃだ！」</div>
+                <div class="bubble"><span class="bubble-role">保護者</span>「じゃあ、この影かな？ 葉っぱも撮ってみよう」</div>
+              </div>
+              <p class="talk-end">特徴を手がかりに、次の葉や、別の季節の姿もさがしたくなることをねらっています。</p>
+            </div>
+          </div>
+        </div>
+        <p class="photo-disclaimer">※利用場面の写真はAIで生成したイメージです。</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="scene-value-heading">
+      <div class="container">
+        <span class="section-kicker">ひとりでも、だれかと一緒でも</span>
+        <h2 id="scene-value-heading" class="section-title">こんなふうに使います</h2>
+        <p class="section-lead">小学校5・6年生が自分で操作するときも、保護者や友だちと画面をのぞきこむときも、同じ流れで楽しめます。</p>
+
+        <div class="scene-flow-grid">
+          <article class="scene-card">
+            <div class="scene-photo-wrap">
+              <img loading="lazy" class="scene-photo" src="images/solo.webp" alt="森の道端でしゃがみ込み、クヌギのどんぐりと葉をスマートフォンで観察・撮影する小学校高学年の利用イメージ">
+              <span class="scene-step-tag">自分で観察</span>
+            </div>
+            <div class="scene-body">
+              <h3 class="scene-title">影を追い、写真を撮る</h3>
+              <p class="scene-desc">地図にある、まだ見つけていない影が目印です。葉のふちやどんぐりなど、角度を変えて何枚か撮ります。</p>
+            </div>
+          </article>
+
+          <article class="scene-card">
+            <div class="scene-photo-wrap">
+              <img loading="lazy" class="scene-photo" src="images/together.webp" alt="実物のどんぐりの帽子を指さしながら子どもと保護者が一緒に確かめる利用イメージ">
+              <span class="scene-step-tag">一緒に確かめる</span>
+            </div>
+            <div class="scene-body">
+              <h3 class="scene-title">お手本とくらべて、丸をつける</h3>
+              <p class="scene-desc">お手本の丸と同じ特徴を、自分の写真の中からさがします。「ここが似ているね」と話しながら確かめられます。</p>
+            </div>
+          </article>
+
+          <article class="scene-card">
+            <div class="scene-photo-wrap">
+              <img loading="lazy" class="scene-photo" src="images/home-sheet.webp" alt="自宅の明るい机で印刷したA4観察シートと落ち葉・どんぐりを見比べながら振り返る小学校高学年の利用イメージ">
+              <span class="scene-step-tag">家でまとめる</span>
+            </div>
+            <div class="scene-body">
+              <h3 class="scene-title">観察シートにして、自由研究へ</h3>
+              <p class="scene-desc">丸をつけた写真と手がかりを、A4用紙1枚に印刷できます。気づいたことを書く欄もあります。</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="value-summary-strip" aria-label="いきものずかんで大切にしていること">
+          <div class="value-pillar">
+            <span class="value-pillar-num">1</span>
+            <div>
+              <h3>高学年が自分で進められる画面</h3>
+              <p>野外調査の道具のような落ち着いた画面で、自分のペースで調べられます。</p>
+            </div>
+          </div>
+          <div class="value-pillar">
+            <span class="value-pillar-num">2</span>
+            <div>
+              <h3>画面より、目の前の植物</h3>
+              <p>影を選んだら「スマホをしまって、まわりを見よう」と出します。見る時間の中心は、画面ではなく森です。</p>
+            </div>
+          </div>
+          <div class="value-pillar">
+            <span class="value-pillar-num">3</span>
+            <div>
+              <h3>AIは参考、最後は自分で決める</h3>
+              <p>AIの考えは参考にとどめ、名前は自分で決めます。分からないときは「謎の標本」として残せます。</p>
+            </div>
+          </div>
+        </div>
+        <p class="photo-disclaimer">※利用場面の写真はAIで生成したイメージです。</p>
+      </div>
+    </section>
+
+    <section id="howto-guide" class="section" aria-labelledby="flow-heading">
+      <div class="container">
+        <span class="section-kicker">アプリの使い方</span>
+        <h2 id="flow-heading" class="section-title">図鑑ができるまでの流れ</h2>
+        <p class="section-lead">実際のアプリの画面です。見たい場面を押すと、すぐに切り替わります。</p>
+
+        <div id="howto-player" class="howto-player-shell">
+          <div class="howto-player-grid">
+            <div class="howto-stage-col">
+              <img id="howto-shot" class="howto-shot" src="app/guide/step-1.webp" alt="" width="390" height="700">
+              <button type="button" id="howto-toggle" class="howto-ctrl-btn">止める</button>
+            </div>
+            <div class="howto-chapters-col">
+              <button type="button" class="howto-chapter-btn" data-step="1">
+                <span class="howto-chapter-num">1</span>
+                <span>
+                  <span class="howto-chapter-title">地図から、まだ見つけていない影を選ぶ</span>
+                  <span class="howto-chapter-desc">場所を選ぶと、そこにいる植物の影が出ます。追いたい影を1つ選びます。</span>
+                </span>
+              </button>
+              <button type="button" class="howto-chapter-btn" data-step="2">
+                <span class="howto-chapter-num">2</span>
+                <span>
+                  <span class="howto-chapter-title">写真を撮る、または選ぶ</span>
+                  <span class="howto-chapter-desc">全体と、葉や実のアップなど、4枚まで使えます。写真がないときは、サンプルで試せます。</span>
+                </span>
+              </button>
+              <button type="button" class="howto-chapter-btn" data-step="3">
+                <span class="howto-chapter-num">3</span>
+                <span>
+                  <span class="howto-chapter-title">お手本とくらべて、写真に丸をつける</span>
+                  <span class="howto-chapter-desc">手がかりが見えた場所をタップします。見えないときは「この写真では見えない」を選びます。</span>
+                </span>
+              </button>
+              <button type="button" class="howto-chapter-btn" data-step="4">
+                <span class="howto-chapter-num">4</span>
+                <span>
+                  <span class="howto-chapter-title">AIの考えも聞いてみる</span>
+                  <span class="howto-chapter-desc">はじめての植物では、上位3つの候補を参考にできます。聞かずに進むこともできます。</span>
+                </span>
+              </button>
+              <button type="button" class="howto-chapter-btn" data-step="5">
+                <span class="howto-chapter-num">5</span>
+                <span>
+                  <span class="howto-chapter-title">正体を自分で決める</span>
+                  <span class="howto-chapter-desc">決めると、影に色が満ちて名前があらわれます。迷ったら「謎のまま残す」も選べます。</span>
+                </span>
+              </button>
+              <button type="button" class="howto-chapter-btn" data-step="6">
+                <span class="howto-chapter-num">6</span>
+                <span>
+                  <span class="howto-chapter-title">図鑑を育てる</span>
+                  <span class="howto-chapter-desc">つけた丸と季節の印がカードに残ります。残りの手がかりは、次の目標になります。</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="return-heading">
+      <div class="container">
+        <span class="section-kicker">つづける工夫</span>
+        <h2 id="return-heading" class="section-title">次の季節にも開きたくなるしかけ</h2>
+        <div class="four-grid">
+          <div class="info-card">
+            <div class="info-illust">
+              <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#255c34" stroke-width="1.8" aria-hidden="true">
+                <circle cx="19" cy="19" r="11" fill="#dce8dc"></circle>
+                <line x1="27" y1="27" x2="37" y2="37" stroke-width="2.6" stroke-linecap="round"></line>
+                <circle cx="19" cy="19" r="3" fill="#a3264a" stroke="none"></circle>
+              </svg>
+            </div>
+            <h3>残りの手がかり</h3>
+            <p>写真に写らなかった特徴は失敗にせず、次に見つける目標として残ります。</p>
+          </div>
+          <div class="info-card">
+            <div class="info-illust">
+              <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#255c34" stroke-width="1.6" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="2" fill="#e9efe8"></rect>
+                <rect x="24" y="4" width="16" height="16" rx="2" fill="#e9efe8"></rect>
+                <rect x="4" y="24" width="16" height="16" rx="2" fill="#dce8dc" stroke-width="2"></rect>
+                <rect x="24" y="24" width="16" height="16" rx="2" fill="#e9efe8"></rect>
+                <circle cx="12" cy="32" r="3.5" fill="#255c34" stroke="none"></circle>
+              </svg>
+            </div>
+            <h3>4つの季節の印</h3>
+            <p>記録した季節の印がカードにつきます。別の季節の姿も確かめられます。</p>
+            <div class="mini-seasons" aria-hidden="true">
+              <span>春</span><span>夏</span><span class="on">秋</span><span>冬</span>
+            </div>
+          </div>
+          <div class="info-card">
+            <div class="info-illust">
+              <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+                <polygon points="22,3 39,12 39,31 22,41 5,31 5,12" fill="#e9efe8" stroke="#255c34" stroke-width="1.8"></polygon>
+                <path d="M22 30V14 M22 23 C17 21 15 17 16 13 C20 14 22 18 22 23 Z M22 21 C27 19 29 15 28 11 C24 12 22 16 22 21 Z" fill="#255c34" fill-opacity="0.25" stroke="#255c34" stroke-width="1.4"></path>
+              </svg>
+            </div>
+            <h3>探検家ランク</h3>
+            <p>見つけた手がかりの数（全18個）で、見習いから大博士までランクが上がります。</p>
+          </div>
+          <div class="info-card">
+            <div class="info-illust">
+              <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#255c34" stroke-width="1.6" aria-hidden="true">
+                <rect x="7" y="4" width="30" height="36" rx="2" fill="#ffffff"></rect>
+                <rect x="11" y="9" width="12" height="10" fill="#dce8dc" stroke="none"></rect>
+                <line x1="26" y1="11" x2="33" y2="11"></line>
+                <line x1="26" y1="16" x2="33" y2="16"></line>
+                <line x1="11" y1="25" x2="33" y2="25" stroke="#cdd8cc"></line>
+                <line x1="11" y1="30" x2="33" y2="30" stroke="#cdd8cc"></line>
+                <line x1="11" y1="35" x2="27" y2="35" stroke="#cdd8cc"></line>
+              </svg>
+            </div>
+            <h3>観察シート</h3>
+            <p>丸をつけた写真と手がかり、気づきを書く欄をA4用紙1枚に印刷して自由研究に使えます。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="guardian-heading">
+      <div class="container">
+        <span class="section-kicker">安心して使うために</span>
+        <h2 id="guardian-heading" class="section-title">保護者が気になること</h2>
+        <div class="four-grid">
+          <div class="info-card guardian-card">
+            <div class="guardian-icon-wrap">
+              <img loading="lazy" class="guardian-icon-img" src="app/icons/privacy.webp" alt="写真を端末内で守るアイコン">
+            </div>
+            <h3>この体験版は、写真を外に送りません</h3>
+            <p>写真は、小さくして位置情報を取り除き、このブラウザの中だけに保存します。完全版でAIに聞くときは、送る前に送り先を画面で伝えます。</p>
+          </div>
+          <div class="info-card guardian-card">
+            <div class="guardian-icon-wrap">
+              <img loading="lazy" class="guardian-icon-img" src="app/icons/ranger.webp" alt="AI参考判定と職員さんへの質問アイコン">
+            </div>
+            <h3>AIの答えは参考です</h3>
+            <p>AIの判定はあくまで参考のため、はっきり知りたいときは、施設の職員さんに聞くように案内します。</p>
+          </div>
+          <div class="info-card guardian-card">
+            <div class="guardian-icon-wrap">
+              <img loading="lazy" class="guardian-icon-img" src="app/icons/notebook.webp" alt="自分のペースで観察する図鑑ノートアイコン">
+            </div>
+            <h3>順位や時間制限はありません</h3>
+            <p>ほかの人との順位、連続ログイン、時間制限、くじ引きのような仕組みは入れていません。</p>
+          </div>
+          <div class="info-card guardian-card">
+            <div class="guardian-icon-wrap">
+              <img loading="lazy" class="guardian-icon-img" src="app/icons/safety.webp" alt="採らない・触らない安全観察アイコン">
+            </div>
+            <h3>採らない・触らない・ひとりで行かない</h3>
+            <p>写真を撮る前に、大人といっしょにさがすことと、採らない・触らない約束を出します。毒のある植物のカードには、注意を出します。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="arch-heading">
+      <div class="container">
+        <span class="section-kicker">アプリのしくみ</span>
+        <h2 id="arch-heading" class="section-title">2つの版について</h2>
+        <div class="arch-box">
+          <div class="arch-col">
+            <h3>体験版（このサイト）</h3>
+            <p>ブラウザの中だけで動きます。実際のAIは動きません。サンプル写真では、用意した例で参考判定の流れを試せます。</p>
+          </div>
+          <div class="arch-col">
+            <h3>完全版</h3>
+            <p>自分のパソコンで動かす版です。植物を判定するAI（Pl@ntNet）が候補を出し、最後は自分で決めて登録します。</p>
+          </div>
+          <div class="arch-foot">
+            <span>どちらも同じコードから作り、判定の部分だけを差し替えています。</span>
+            <span>ソースコード：<a href="https://github.com/c0c25027/ikimonozukan" rel="noopener">https://github.com/c0c25027/ikimonozukan</a></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <span>これはプロトタイプで、利用者に試してもらう検証はまだ行っていません。地名と場所は架空です。</span>
+        <span>利用場面の写真や見本画像は生成AI(Gemini)で作成したイメージです。</span>
+      </div>
+      <div>© 2026 c0c25027, c0c25023bf, c0c2506576, c0c25039ae ・ MIT License</div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const $ = (id) => document.getElementById(id);
+
+      // 組み立てる前のファイル(pages/index.html)を直接開いたときだけ、案内を出します
+      if (location.protocol === 'file:') {
+        const probe = new Image();
+        probe.onerror = () => {
+          const note = document.createElement('p');
+          note.setAttribute('role', 'alert');
+          note.style.cssText = 'margin:0;padding:1rem;background:#a3264a;color:#fff';
+          note.textContent = 'これは組み立てる前のファイルです。アプリは開けません。bash scripts/build_site.sh を実行し、_site/index.html を開いてください。';
+          document.body.prepend(note);
+        };
+        probe.src = 'app/species/konara.webp';
+      }
+
+      /** 一定の間隔で進み、止めたり再開したりできるタイマーです。step には今の番号が渡ります。 */
+      const player = (count, delay, render) => {
+        let step = 0;
+        let playing = !calm;
+        let timer;
+        const show = (next) => {
+          step = next;
+          render(step, playing);
+          clearTimeout(timer);
+          if (playing) timer = setTimeout(() => show((step + 1) % count), delay(step));
+        };
+        return {
+          show,
+          jump: (next) => { playing = false; show(next); },
+          toggle: () => { playing = !playing; show(step); },
+          replay: () => { playing = true; show(0); },
+        };
+      };
+
+      // 最初の画面のデモ。0: 開始 / 1〜3: 丸 / 4: 判定中 / 5: 候補 / 6: 登録
+      const clues = [...document.querySelectorAll('.clue-btn')];
+      const demo = player(7, (step) => (step === 6 ? 3500 : 1000), (step, playing) => {
+        const pins = Math.min(3, step);
+        const done = step === 6;
+        clues.forEach((button, index) => {
+          const on = index < pins;
+          button.classList.toggle('is-checked', on);
+          button.setAttribute('aria-pressed', on);
+          button.querySelector('.clue-status').textContent = on ? '丸をつけた' : '押して丸をつける';
+          $(`pin-${index}`).classList.toggle('is-visible', on && step <= 3);
+        });
+        $('demo-card').classList.toggle('is-solved', done);
+        $('demo-badge').classList.toggle('is-done', done);
+        $('demo-badge').textContent = `手がかり ${pins} / 3`;
+        $('demo-phase-label').textContent = playing ? '自動で進みます' : '自分で進めています';
+        $('demo-ai-overlay').classList.toggle('is-active', step === 4);
+        $('demo-ai-result').classList.toggle('is-active', step === 5);
+        $('demo-art').classList.toggle('is-visible', done);
+        $('demo-stamp').classList.toggle('is-visible', done);
+        $('demo-name').textContent = done ? 'ヤマユリ' : '？？？';
+        $('demo-sci').textContent = done ? 'Lilium auratum' : ['手がかりを押すと、丸がつきます', '', '', '3つそろいました', 'AIの考えも聞いてみます', '参考にして、自分で決めます'][step];
+        $('demo-reset').hidden = !done;
+        $('demo-play-toggle').textContent = playing ? '止める' : 'つづきを見る';
+        document.querySelectorAll('.dt-dot').forEach((dot) => {
+          const at = Number(dot.dataset.step);
+          dot.classList.toggle('is-current', step === at || (at === 4 && step === 5));
+          dot.classList.toggle('is-done', step > at);
+        });
+      });
+      clues.forEach((button, index) => button.addEventListener('click', () => demo.jump(index + 1)));
+      $('demo-play-toggle').addEventListener('click', demo.toggle);
+      $('demo-replay-btn').addEventListener('click', demo.replay);
+      $('demo-reset').addEventListener('click', demo.replay);
+      demo.show(0);
+
+      // 使い方。アプリの実際の画面の画像を切り替えます
+      const chapters = [...document.querySelectorAll('[data-step].howto-chapter-btn')];
+      const guide = player(chapters.length, () => 4000, (step, playing) => {
+        $('howto-shot').src = `app/guide/step-${step + 1}.webp`;
+        $('howto-shot').alt = `「${chapters[step].querySelector('.howto-chapter-title').textContent}」の画面`;
+        chapters.forEach((button, index) => {
+          button.classList.toggle('is-active', index === step);
+          button.setAttribute('aria-pressed', index === step);
+        });
+        $('howto-toggle').textContent = playing ? '止める' : '自動で見る';
+      });
+      chapters.forEach((button, index) => button.addEventListener('click', () => guide.jump(index)));
+      $('howto-toggle').addEventListener('click', guide.toggle);
+      guide.show(0);
+    })();
+  </script>
+</body>
+</html>

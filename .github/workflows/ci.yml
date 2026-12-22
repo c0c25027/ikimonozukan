@@ -1,0 +1,119 @@
+# CI: プッシュとプルリクエストごとに、秘密情報の検査・テスト(uv.lock があれば、ロックの整合性・Ruff・pytest も)・Docker での起動確認を実行します。
+name: CI
+
+on:
+  push:
+    # 既定のブランチ名が main でない場合は、ここを書き換えます
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同じブランチで新しい実行が始まったら、古い実行を止めます
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: 秘密情報の検査(gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 過去のコミットも検査するため、全履歴を取得します
+          fetch-depth: 0
+      - name: gitleaks の導入(版とチェックサムを固定)
+        run: |
+          bash scripts/ci_tools.sh install gitleaks
+          bash scripts/ci_tools.sh path >> "$GITHUB_PATH"
+      - name: 全履歴の検査
+        run: gitleaks git --redact --no-banner
+
+  test:
+    name: テスト
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # uv で管理しているプロジェクト(uv.lock がある)だけ、uv による検証を行います。
+      # Python を使わないプロジェクトや、uv を使わない従来のプロジェクトでは、uv の手順を実行しません。
+      - name: uv で管理しているかの判定
+        id: detect
+        run: |
+          if [ -f uv.lock ]; then
+            echo "uv=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "uv=false" >> "$GITHUB_OUTPUT"
+            if [ -f pyproject.toml ]; then
+              echo "::warning title=uv.lock がありません::pyproject.toml がありますが、uv.lock がないため、uv による検証を行いません。uv lock で作成してコミットしてください。"
+            fi
+          fi
+      - name: uv の導入(版を固定)
+        if: steps.detect.outputs.uv == 'true'
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          # backend/Dockerfile の ARG UV_VERSION と同じ版にします
+          version: "0.13.12"
+          enable-cache: true
+      - name: ロックファイルの整合性(uv.lock が pyproject.toml と合っていること)
+        if: steps.detect.outputs.uv == 'true'
+        run: uv lock --check
+      - name: 依存関係の導入(uv.lock のとおり)
+        if: steps.detect.outputs.uv == 'true'
+        run: uv sync --locked
+      - name: Ruff(Lint)
+        if: steps.detect.outputs.uv == 'true'
+        run: uv run --locked ruff check .
+      - name: Ruff(整形の確認)
+        if: steps.detect.outputs.uv == 'true'
+        run: uv run --locked ruff format --check .
+      - name: 検査ツールの導入(シェルスクリプトのテストが使うため)
+        run: |
+          bash scripts/ci_tools.sh install shellcheck actionlint
+          bash scripts/ci_tools.sh path >> "$GITHUB_PATH"
+      # pytest は、この手順の中(scripts/test.sh)で、uv 経由で1回だけ実行します。
+      - name: テスト実行
+        run: bash scripts/test.sh
+
+  docker-smoke:
+    name: Docker での起動確認
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 起動定義の検証
+        id: compose
+        run: |
+          docker compose config --quiet
+          if [ -z "$(docker compose config --services)" ]; then
+            echo "::notice title=サービス未定義::compose.yaml にサービスがないため、起動確認を行いません。"
+            echo "defined=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "defined=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 起動(healthcheck が通るまで待つ)
+        if: steps.compose.outputs.defined == 'true'
+        run: |
+          bash scripts/setup.sh
+          make up
+      - name: smoke テスト
+        if: steps.compose.outputs.defined == 'true'
+        run: bash scripts/test.sh --smoke
+      - name: ログ(失敗時)
+        if: failure()
+        run: docker compose logs --no-color || true
+      - name: 停止
+        if: always() && steps.compose.outputs.defined == 'true'
+        run: make down
+      - name: 停止の確認(コンテナが残っていないこと)
+        if: always() && steps.compose.outputs.defined == 'true'
+        run: |
+          if [ -n "$(docker compose ps --all --quiet)" ]; then
+            echo "::error title=停止できていません::make down の後にコンテナが残っています。"
+            docker compose ps --all
+            exit 1
+          fi
