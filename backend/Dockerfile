@@ -14,7 +14,7 @@ ARG UV_VERSION=0.13.12
 
 FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 
-FROM node:24-slim AS frontend
+FROM node:26-slim AS frontend
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-fund --no-audit
