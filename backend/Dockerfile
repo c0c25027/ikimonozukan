@@ -21,7 +21,7 @@ RUN npm ci --no-fund --no-audit
 COPY frontend/ ./
 RUN npm run build
 
-FROM python:3.15.2-slim AS builder
+FROM python:3.15.3-slim AS builder
 
 COPY --from=uv /uv /uvx /bin/
 
@@ -43,7 +43,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=.python-version,target=.python-version \
     uv sync --locked --no-dev
 
-FROM python:3.15.2-slim AS runtime
+FROM python:3.15.3-slim AS runtime
 
 # UV_PYTHON_DOWNLOADS=0: 実行時も、イメージの Python だけを使います
 # UV_PROJECT_ENVIRONMENT: builder が作った .venv を使います
